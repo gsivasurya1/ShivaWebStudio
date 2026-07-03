@@ -1,0 +1,6 @@
+{
+  "name": "ShivaWebStudio",
+  "description": "Professional educational course platform with an admin panel to manage courses, video lessons, and study materials.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
