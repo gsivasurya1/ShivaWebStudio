@@ -1,5 +1,60 @@
 {
-  "courses": [],
-  "videos": [],
-  "pdfs": []
+  "courses": [
+    {
+      "id": "course-react",
+      "name": "React & Vite Frontend Mastery",
+      "description": "Learn the fundamentals of modern React including state management, hooks, layout animations, and building fast applications with Vite and Tailwind CSS.",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800&auto=format&fit=crop&q=60",
+      "createdAt": "2026-07-04T01:56:37.195Z"
+    },
+    {
+      "id": "course-css",
+      "name": "Advanced CSS & Tailwind Masterclass",
+      "description": "Master flexbox, CSS Grid, responsiveness, layout flow, and building beautiful, custom-designed pages using Tailwind CSS styling rules.",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop&q=60",
+      "createdAt": "2026-07-04T01:56:37.195Z"
+    }
+  ],
+  "videos": [
+    {
+      "id": "video-react-1",
+      "courseId": "course-react",
+      "title": "01. React & Vite Environment Setup",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1618401471353-b98aedd07871?w=800&auto=format&fit=crop&q=60",
+      "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+      "createdAt": "2026-07-04T01:56:37.195Z"
+    },
+    {
+      "id": "video-react-2",
+      "courseId": "course-react",
+      "title": "02. Thinking in Components and Managing State",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=60",
+      "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+      "createdAt": "2026-07-04T01:56:37.195Z"
+    },
+    {
+      "id": "video-css-1",
+      "courseId": "course-css",
+      "title": "01. Responsive Layout Strategy using Flex & Grid",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=800&auto=format&fit=crop&q=60",
+      "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+      "createdAt": "2026-07-04T01:56:37.195Z"
+    }
+  ],
+  "pdfs": [
+    {
+      "id": "pdf-react-1",
+      "courseId": "course-react",
+      "title": "React Quick Reference Sheet & Hook Cheat Sheet",
+      "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      "createdAt": "2026-07-04T01:56:37.195Z"
+    },
+    {
+      "id": "pdf-css-1",
+      "courseId": "course-css",
+      "title": "Tailwind CSS Customization Guide & Best Practices",
+      "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      "createdAt": "2026-07-04T01:56:37.195Z"
+    }
+  ]
 }

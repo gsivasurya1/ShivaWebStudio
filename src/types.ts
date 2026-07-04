@@ -35,4 +35,7 @@ export interface Stats {
   totalCourses: number;
   totalVideos: number;
   totalPdfs: number;
+  dbType?: string;
+  dbStatus?: string;
+  mongoUriProvided?: boolean;
 }

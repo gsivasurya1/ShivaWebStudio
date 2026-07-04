@@ -15,7 +15,9 @@ import {
   FolderPlus,
   ArrowRight,
   ShieldAlert,
-  FileDown
+  FileDown,
+  Database,
+  Server
 } from 'lucide-react';
 import { Course, Video as VideoType, Pdf, Stats } from '../types';
 
@@ -507,13 +509,13 @@ export default function AdminDashboard({ token, onLogout, allCourses, refreshDat
 
             {/* Counters grid */}
             {loadingStats ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse">
-                {[1, 2, 3].map(i => (
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 animate-pulse">
+                {[1, 2, 3, 4].map(i => (
                   <div key={i} className="bg-slate-200 h-32 rounded-2xl"></div>
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {/* Courses Card */}
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex items-center justify-between">
                   <div>
@@ -544,6 +546,39 @@ export default function AdminDashboard({ token, onLogout, allCourses, refreshDat
                   </div>
                   <div className="bg-emerald-50 text-emerald-600 p-3.5 rounded-xl">
                     <FileText className="h-6 w-6" />
+                  </div>
+                </div>
+
+                {/* Database Card */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider font-sans">Database Engine</span>
+                    <span className="block text-sm font-extrabold text-slate-900 mt-2 truncate">
+                      {stats.dbType === 'mongodb' ? 'MongoDB Atlas' : 'Local db.json'}
+                    </span>
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 mt-2 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                      stats.dbStatus === 'connected' 
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' 
+                        : stats.dbStatus === 'disconnected' 
+                          ? 'bg-rose-50 text-rose-700 border border-rose-100'
+                          : 'bg-amber-50 text-amber-700 border border-amber-100'
+                    }`}>
+                      <span className={`h-1.5 w-1.5 rounded-full ${
+                        stats.dbStatus === 'connected' 
+                          ? 'bg-emerald-500 animate-pulse' 
+                          : stats.dbStatus === 'disconnected' 
+                            ? 'bg-rose-500' 
+                            : 'bg-amber-500 animate-pulse'
+                      }`}></span>
+                      {stats.dbStatus === 'connected' ? 'Connected' : stats.dbStatus === 'disconnected' ? 'Offline' : 'Local Fallback'}
+                    </span>
+                  </div>
+                  <div className={`p-3.5 rounded-xl ${
+                    stats.dbType === 'mongodb' 
+                      ? 'bg-emerald-50 text-emerald-600' 
+                      : 'bg-amber-50 text-amber-600'
+                  }`}>
+                    <Database className="h-6 w-6" />
                   </div>
                 </div>
               </div>

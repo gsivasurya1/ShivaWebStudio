@@ -84,7 +84,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
                   id="identifier"
                   type="text"
                   required
-                  placeholder="ADMIN ONLY LOGIN"
+                  placeholder="admin login only"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   disabled={loading}

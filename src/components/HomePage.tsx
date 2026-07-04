@@ -54,18 +54,15 @@ export default function HomePage({ courses, loading, onExploreCourses, onSelectC
             <Sparkles className="h-3.5 w-3.5 text-blue-600 animate-spin-slow" />
             <span>ShivaWebStudio</span>
           </div>
-          <h1 className="font-display text-5xl sm:text-7xl font-extrabold text-slate-900 tracking-tight leading-[1.05] mb-8">
-  Learn Web Development <br />
-  <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">
-    with ShivaWebStudio
-  </span>
-</h1>
           
+          <h1 className="font-display text-5xl sm:text-7xl font-extrabold text-slate-900 tracking-tight leading-[1.05] mb-8" id="hero-heading">
+            Learn Web Development <br />
+            <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">with ShivaWebStudio</span>
+          </h1>
           
-          
-          <p className="text-lg sm:text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed mb-12">
-  Learn HTML, CSS, JavaScript, React, and modern web development through free video lessons and downloadable PDF notes. Follow ShivaWebStudio on YouTube and Instagram to build real-world projects step by step.
-</p>
+          <p className="text-lg sm:text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed mb-12" id="hero-subtitle">
+            Learn HTML, CSS, JavaScript, React, and modern web development through free video lessons and downloadable PDF notes. Follow ShivaWebStudio on YouTube and Instagram to build real-world projects step by step.
+          </p>
 
           <div className="flex flex-col sm:flex-row justify-center items-center gap-4 max-w-md mx-auto" id="hero-actions">
             <button
@@ -77,7 +74,7 @@ export default function HomePage({ courses, loading, onExploreCourses, onSelectC
               <ArrowRight className="h-5 w-5" />
             </button>
             <a
-              href="https://www.youtube.com/@ShivaWebStudio"
+              href="https://youtube.com"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 px-8 py-4 rounded-2xl font-bold shadow-sm transition-all cursor-pointer"

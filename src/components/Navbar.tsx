@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BookOpen, Lock, LayoutDashboard, LogOut, Menu, X, Shield } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { BookOpen, Lock, LayoutDashboard, LogOut, Menu, X, Shield, Database } from 'lucide-react';
 
 interface NavbarProps {
   currentPage: string;
@@ -10,6 +10,24 @@ interface NavbarProps {
 
 export default function Navbar({ currentPage, setCurrentPage, isAdmin, onLogout }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [dbStatus, setDbStatus] = useState<{ dbType: string; dbStatus: string; message: string } | null>(null);
+
+  useEffect(() => {
+    const fetchDbStatus = async () => {
+      try {
+        const res = await fetch('/api/db-status');
+        if (res.ok) {
+          const data = await res.json();
+          setDbStatus(data);
+        }
+      } catch (err) {
+        console.error('Error fetching db status in navbar:', err);
+      }
+    };
+    fetchDbStatus();
+    const interval = setInterval(fetchDbStatus, 30000); // refresh every 30s
+    return () => clearInterval(interval);
+  }, []);
 
   const navItems = [
     { label: 'Home', value: 'home' },
@@ -38,9 +56,26 @@ export default function Navbar({ currentPage, setCurrentPage, isAdmin, onLogout 
               <span className="font-display font-extrabold text-2xl tracking-tight text-slate-900">
                 Shiva<span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">WebStudio</span>
               </span>
-              <div className="hidden sm:flex items-center space-x-1 bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border border-emerald-100">
-                <span className="h-1.5 w-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
-                <span>Live</span>
+              <div className="flex items-center space-x-2">
+                <div className="hidden sm:flex items-center space-x-1 bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border border-emerald-100">
+                  <span className="h-1.5 w-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                  <span>Live</span>
+                </div>
+                {dbStatus && (
+                  <div 
+                    title={dbStatus.message}
+                    className={`hidden sm:flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border transition-all ${
+                      dbStatus.dbStatus === 'connected'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                        : dbStatus.dbStatus === 'disconnected'
+                          ? 'bg-rose-50 text-rose-700 border-rose-100'
+                          : 'bg-amber-50 text-amber-700 border-amber-100'
+                    }`}
+                  >
+                    <Database className="h-3 w-3" />
+                    <span>{dbStatus.dbType === 'mongodb' ? 'Atlas Connected' : 'Local Fallback'}</span>
+                  </div>
+                )}
               </div>
             </button>
           </div>

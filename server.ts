@@ -28,6 +28,8 @@ app.use('/uploads', express.static(uploadsDir));
 // JSON database file config
 const DB_FILE = path.join(process.cwd(), 'db.json');
 
+import { MongoClient } from 'mongodb';
+
 interface Course {
   id: string;
   name: string;
@@ -59,77 +61,355 @@ interface Database {
   pdfs: Pdf[];
 }
 
-// Helper to load and seed DB
-function loadDb(): Database {
-  if (!fs.existsSync(DB_FILE)) {
-    const initialDb: Database = {
-      courses: [
-        {
-          id: 'course-react',
-          name: 'React & Vite Frontend Mastery',
-          description: 'Learn the fundamentals of modern React including state management, hooks, layout animations, and building fast applications with Vite and Tailwind CSS.',
-          thumbnailUrl: 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800&auto=format&fit=crop&q=60',
-          createdAt: new Date().toISOString()
-        },
-        {
-          id: 'course-css',
-          name: 'Advanced CSS & Tailwind Masterclass',
-          description: 'Master flexbox, CSS Grid, responsiveness, layout flow, and building beautiful, custom-designed pages using Tailwind CSS styling rules.',
-          thumbnailUrl: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop&q=60',
-          createdAt: new Date().toISOString()
-        }
-      ],
-      videos: [
-        {
-          id: 'video-react-1',
-          courseId: 'course-react',
-          title: '01. React & Vite Environment Setup',
-          thumbnailUrl: 'https://images.unsplash.com/photo-1618401471353-b98aedd07871?w=800&auto=format&fit=crop&q=60',
-          videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-          createdAt: new Date().toISOString()
-        },
-        {
-          id: 'video-react-2',
-          courseId: 'course-react',
-          title: '02. Thinking in Components and Managing State',
-          thumbnailUrl: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=60',
-          videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-          createdAt: new Date().toISOString()
-        },
-        {
-          id: 'video-css-1',
-          courseId: 'course-css',
-          title: '01. Responsive Layout Strategy using Flex & Grid',
-          thumbnailUrl: 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=800&auto=format&fit=crop&q=60',
-          videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
-          createdAt: new Date().toISOString()
-        }
-      ],
-      pdfs: [
-        {
-          id: 'pdf-react-1',
-          courseId: 'course-react',
-          title: 'React Quick Reference Sheet & Hook Cheat Sheet',
-          pdfUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-          createdAt: new Date().toISOString()
-        },
-        {
-          id: 'pdf-css-1',
-          courseId: 'course-css',
-          title: 'Tailwind CSS Customization Guide & Best Practices',
-          pdfUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-          createdAt: new Date().toISOString()
-        }
-      ]
-    };
-    fs.writeFileSync(DB_FILE, JSON.stringify(initialDb, null, 2), 'utf-8');
-    return initialDb;
-  }
-  return JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
+const INITIAL_SEED_DATA: Database = {
+  courses: [
+    {
+      id: 'course-react',
+      name: 'React & Vite Frontend Mastery',
+      description: 'Learn the fundamentals of modern React including state management, hooks, layout animations, and building fast applications with Vite and Tailwind CSS.',
+      thumbnailUrl: 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800&auto=format&fit=crop&q=60',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'course-css',
+      name: 'Advanced CSS & Tailwind Masterclass',
+      description: 'Master flexbox, CSS Grid, responsiveness, layout flow, and building beautiful, custom-designed pages using Tailwind CSS styling rules.',
+      thumbnailUrl: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=800&auto=format&fit=crop&q=60',
+      createdAt: new Date().toISOString()
+    }
+  ],
+  videos: [
+    {
+      id: 'video-react-1',
+      courseId: 'course-react',
+      title: '01. React & Vite Environment Setup',
+      thumbnailUrl: 'https://images.unsplash.com/photo-1618401471353-b98aedd07871?w=800&auto=format&fit=crop&q=60',
+      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'video-react-2',
+      courseId: 'course-react',
+      title: '02. Thinking in Components and Managing State',
+      thumbnailUrl: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=60',
+      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'video-css-1',
+      courseId: 'course-css',
+      title: '01. Responsive Layout Strategy using Flex & Grid',
+      thumbnailUrl: 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=800&auto=format&fit=crop&q=60',
+      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+      createdAt: new Date().toISOString()
+    }
+  ],
+  pdfs: [
+    {
+      id: 'pdf-react-1',
+      courseId: 'course-react',
+      title: 'React Quick Reference Sheet & Hook Cheat Sheet',
+      pdfUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 'pdf-css-1',
+      courseId: 'course-css',
+      title: 'Tailwind CSS Customization Guide & Best Practices',
+      pdfUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+      createdAt: new Date().toISOString()
+    }
+  ]
+};
+
+// MongoDB Driver Initialization
+let mongoClient: MongoClient | null = null;
+let isMongoConnected = false;
+const MONGODB_URI = process.env.MONGODB_URI ? process.env.MONGODB_URI.trim() : '';
+
+if (MONGODB_URI && MONGODB_URI !== '""' && MONGODB_URI !== "''") {
+  console.log('Found MONGODB_URI in environment. Connecting to MongoDB Atlas...');
+  mongoClient = new MongoClient(MONGODB_URI, {
+    serverSelectionTimeoutMS: 3000,
+    connectTimeoutMS: 3000
+  });
+} else {
+  console.warn('⚠️ MONGODB_URI environment variable is missing or empty. Running in local fallback mode with db.json.');
 }
 
-function saveDb(data: Database) {
+async function getDbConnection() {
+  if (!mongoClient) return null;
+  try {
+    if (!isMongoConnected) {
+      await mongoClient.connect();
+      isMongoConnected = true;
+      console.log('🔌 Successfully connected to MongoDB Atlas database!');
+      await seedMongoDb();
+    }
+    return mongoClient.db();
+  } catch (err) {
+    console.error('❌ Failed to connect to MongoDB Atlas, falling back to local database:', err);
+    return null;
+  }
+}
+
+async function seedMongoDb() {
+  if (!mongoClient) return;
+  const db = mongoClient.db();
+  
+  const coursesCount = await db.collection('courses').countDocuments();
+  if (coursesCount === 0) {
+    console.log('🌱 Seeding courses collection in MongoDB Atlas...');
+    await db.collection('courses').insertMany(INITIAL_SEED_DATA.courses);
+  }
+  
+  const videosCount = await db.collection('videos').countDocuments();
+  if (videosCount === 0) {
+    console.log('🌱 Seeding videos collection in MongoDB Atlas...');
+    await db.collection('videos').insertMany(INITIAL_SEED_DATA.videos);
+  }
+  
+  const pdfsCount = await db.collection('pdfs').countDocuments();
+  if (pdfsCount === 0) {
+    console.log('🌱 Seeding pdfs collection in MongoDB Atlas...');
+    await db.collection('pdfs').insertMany(INITIAL_SEED_DATA.pdfs);
+  }
+}
+
+// Local db.json Fallback implementation
+function loadLocalDb(): Database {
+  if (!fs.existsSync(DB_FILE)) {
+    fs.writeFileSync(DB_FILE, JSON.stringify(INITIAL_SEED_DATA, null, 2), 'utf-8');
+    return INITIAL_SEED_DATA;
+  }
+  try {
+    return JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
+  } catch (err) {
+    console.error('Failed to load local db.json. Re-creating with seed data:', err);
+    return INITIAL_SEED_DATA;
+  }
+}
+
+function saveLocalDb(data: Database) {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
+}
+
+// --- ASYNC DATA ACCESS MODULE ---
+
+async function getCourses(): Promise<Course[]> {
+  const db = await getDbConnection();
+  if (db) {
+    return await db.collection<Course>('courses').find({}).toArray();
+  }
+  return loadLocalDb().courses;
+}
+
+async function getCourseById(id: string): Promise<Course | null> {
+  const db = await getDbConnection();
+  if (db) {
+    return await db.collection<Course>('courses').findOne({ id });
+  }
+  return loadLocalDb().courses.find(c => c.id === id) || null;
+}
+
+async function createCourse(course: Course): Promise<Course> {
+  const db = await getDbConnection();
+  if (db) {
+    await db.collection<Course>('courses').insertOne(course);
+    return course;
+  }
+  const local = loadLocalDb();
+  local.courses.push(course);
+  saveLocalDb(local);
+  return course;
+}
+
+async function updateCourse(id: string, updates: Partial<Course>): Promise<Course | null> {
+  const db = await getDbConnection();
+  if (db) {
+    await db.collection<Course>('courses').updateOne({ id }, { $set: updates });
+    return await db.collection<Course>('courses').findOne({ id });
+  }
+  const local = loadLocalDb();
+  const index = local.courses.findIndex(c => c.id === id);
+  if (index === -1) return null;
+  local.courses[index] = { ...local.courses[index], ...updates };
+  saveLocalDb(local);
+  return local.courses[index];
+}
+
+async function deleteCourse(id: string): Promise<{ success: boolean; videosDeleted: Video[]; pdfsDeleted: Pdf[] }> {
+  const db = await getDbConnection();
+  if (db) {
+    const videosDeleted = await db.collection<Video>('videos').find({ courseId: id }).toArray();
+    const pdfsDeleted = await db.collection<Pdf>('pdfs').find({ courseId: id }).toArray();
+    await db.collection<Course>('courses').deleteOne({ id });
+    await db.collection<Video>('videos').deleteMany({ courseId: id });
+    await db.collection<Pdf>('pdfs').deleteMany({ courseId: id });
+    return { success: true, videosDeleted, pdfsDeleted };
+  }
+  const local = loadLocalDb();
+  const courseIndex = local.courses.findIndex(c => c.id === id);
+  if (courseIndex === -1) {
+    return { success: false, videosDeleted: [], pdfsDeleted: [] };
+  }
+  const videosDeleted = local.videos.filter(v => v.courseId === id);
+  const pdfsDeleted = local.pdfs.filter(p => p.courseId === id);
+  local.courses.splice(courseIndex, 1);
+  local.videos = local.videos.filter(v => v.courseId !== id);
+  local.pdfs = local.pdfs.filter(p => p.courseId !== id);
+  saveLocalDb(local);
+  return { success: true, videosDeleted, pdfsDeleted };
+}
+
+async function getVideos(courseId?: string): Promise<Video[]> {
+  const db = await getDbConnection();
+  if (db) {
+    const query = courseId ? { courseId } : {};
+    return await db.collection<Video>('videos').find(query).toArray();
+  }
+  const local = loadLocalDb();
+  if (courseId) {
+    return local.videos.filter(v => v.courseId === courseId);
+  }
+  return local.videos;
+}
+
+async function getVideoById(id: string): Promise<Video | null> {
+  const db = await getDbConnection();
+  if (db) {
+    return await db.collection<Video>('videos').findOne({ id });
+  }
+  return loadLocalDb().videos.find(v => v.id === id) || null;
+}
+
+async function createVideo(video: Video): Promise<Video> {
+  const db = await getDbConnection();
+  if (db) {
+    await db.collection<Video>('videos').insertOne(video);
+    return video;
+  }
+  const local = loadLocalDb();
+  local.videos.push(video);
+  saveLocalDb(local);
+  return video;
+}
+
+async function updateVideo(id: string, updates: Partial<Video>): Promise<Video | null> {
+  const db = await getDbConnection();
+  if (db) {
+    await db.collection<Video>('videos').updateOne({ id }, { $set: updates });
+    return await db.collection<Video>('videos').findOne({ id });
+  }
+  const local = loadLocalDb();
+  const index = local.videos.findIndex(v => v.id === id);
+  if (index === -1) return null;
+  local.videos[index] = { ...local.videos[index], ...updates };
+  saveLocalDb(local);
+  return local.videos[index];
+}
+
+async function deleteVideo(id: string): Promise<boolean> {
+  const db = await getDbConnection();
+  if (db) {
+    const result = await db.collection<Video>('videos').deleteOne({ id });
+    return result.deletedCount > 0;
+  }
+  const local = loadLocalDb();
+  const index = local.videos.findIndex(v => v.id === id);
+  if (index === -1) return false;
+  local.videos.splice(index, 1);
+  saveLocalDb(local);
+  return true;
+}
+
+async function getPdfs(courseId?: string): Promise<Pdf[]> {
+  const db = await getDbConnection();
+  if (db) {
+    const query = courseId ? { courseId } : {};
+    return await db.collection<Pdf>('pdfs').find(query).toArray();
+  }
+  const local = loadLocalDb();
+  if (courseId) {
+    return local.pdfs.filter(p => p.courseId === courseId);
+  }
+  return local.pdfs;
+}
+
+async function getPdfById(id: string): Promise<Pdf | null> {
+  const db = await getDbConnection();
+  if (db) {
+    return await db.collection<Pdf>('pdfs').findOne({ id });
+  }
+  return loadLocalDb().pdfs.find(p => p.id === id) || null;
+}
+
+async function createPdf(pdf: Pdf): Promise<Pdf> {
+  const db = await getDbConnection();
+  if (db) {
+    await db.collection<Pdf>('pdfs').insertOne(pdf);
+    return pdf;
+  }
+  const local = loadLocalDb();
+  local.pdfs.push(pdf);
+  saveLocalDb(local);
+  return pdf;
+}
+
+async function updatePdf(id: string, updates: Partial<Pdf>): Promise<Pdf | null> {
+  const db = await getDbConnection();
+  if (db) {
+    await db.collection<Pdf>('pdfs').updateOne({ id }, { $set: updates });
+    return await db.collection<Pdf>('pdfs').findOne({ id });
+  }
+  const local = loadLocalDb();
+  const index = local.pdfs.findIndex(p => p.id === id);
+  if (index === -1) return null;
+  local.pdfs[index] = { ...local.pdfs[index], ...updates };
+  saveLocalDb(local);
+  return local.pdfs[index];
+}
+
+async function deletePdf(id: string): Promise<boolean> {
+  const db = await getDbConnection();
+  if (db) {
+    const result = await db.collection<Pdf>('pdfs').deleteOne({ id });
+    return result.deletedCount > 0;
+  }
+  const local = loadLocalDb();
+  const index = local.pdfs.findIndex(p => p.id === id);
+  if (index === -1) return false;
+  local.pdfs.splice(index, 1);
+  saveLocalDb(local);
+  return true;
+}
+
+async function getStatsApi() {
+  const db = await getDbConnection();
+  const rawUri = process.env.MONGODB_URI ? process.env.MONGODB_URI.trim() : '';
+  const uriProvided = !!rawUri && rawUri !== '""' && rawUri !== "''";
+  if (db) {
+    const totalCourses = await db.collection('courses').countDocuments();
+    const totalVideos = await db.collection('videos').countDocuments();
+    const totalPdfs = await db.collection('pdfs').countDocuments();
+    return {
+      totalCourses,
+      totalVideos,
+      totalPdfs,
+      dbType: 'mongodb',
+      dbStatus: 'connected',
+      mongoUriProvided: uriProvided
+    };
+  }
+  const local = loadLocalDb();
+  return {
+    totalCourses: local.courses.length,
+    totalVideos: local.videos.length,
+    totalPdfs: local.pdfs.length,
+    dbType: 'json',
+    dbStatus: uriProvided ? 'disconnected' : 'fallback',
+    mongoUriProvided: uriProvided
+  };
 }
 
 // Multer storage settings
@@ -217,335 +497,398 @@ app.get('/api/auth/verify', authenticateAdmin, (req, res) => {
   res.json({ success: true, admin: { email: ADMIN_IDENTIFIER } });
 });
 
+// GET database connection status (Public)
+app.get('/api/db-status', async (req, res) => {
+  try {
+    const db = await getDbConnection();
+    const rawUri = process.env.MONGODB_URI ? process.env.MONGODB_URI.trim() : '';
+    const uriProvided = !!rawUri && rawUri !== '""' && rawUri !== "''";
+    if (db) {
+      res.json({
+        dbType: 'mongodb',
+        dbStatus: 'connected',
+        mongoUriProvided: uriProvided,
+        message: 'Successfully connected to MongoDB Atlas cluster!'
+      });
+    } else {
+      res.json({
+        dbType: 'json',
+        dbStatus: uriProvided ? 'disconnected' : 'fallback',
+        mongoUriProvided: uriProvided,
+        message: uriProvided 
+          ? 'Failed to connect to MongoDB Atlas. Safely utilizing local db.json database fallback.' 
+          : 'MONGODB_URI is missing. Safely utilizing local db.json database fallback.'
+      });
+    }
+  } catch (err) {
+    console.error('Error in /api/db-status:', err);
+    res.status(500).json({ error: 'Failed to retrieve database status' });
+  }
+});
+
 // GET statistics (for dashboard card counters)
-app.get('/api/stats', authenticateAdmin, (req, res) => {
-  const db = loadDb();
-  res.json({
-    totalCourses: db.courses.length,
-    totalVideos: db.videos.length,
-    totalPdfs: db.pdfs.length
-  });
+app.get('/api/stats', authenticateAdmin, async (req, res) => {
+  try {
+    const stats = await getStatsApi();
+    res.json(stats);
+  } catch (err) {
+    console.error('Error fetching stats:', err);
+    res.status(500).json({ error: 'Failed to retrieve stats' });
+  }
 });
 
 // --- COURSES CRUD ---
 
 // Get all courses (Public)
-app.get('/api/courses', (req, res) => {
-  const db = loadDb();
-  const coursesWithCounts = db.courses.map(course => {
-    const videoCount = db.videos.filter(v => v.courseId === course.id).length;
-    const pdfCount = db.pdfs.filter(p => p.courseId === course.id).length;
-    return {
-      ...course,
-      videoCount,
-      pdfCount
-    };
-  });
-  res.json(coursesWithCounts);
+app.get('/api/courses', async (req, res) => {
+  try {
+    const allCourses = await getCourses();
+    const allVideos = await getVideos();
+    const allPdfs = await getPdfs();
+    
+    const coursesWithCounts = allCourses.map(course => {
+      const videoCount = allVideos.filter(v => v.courseId === course.id).length;
+      const pdfCount = allPdfs.filter(p => p.courseId === course.id).length;
+      return {
+        ...course,
+        videoCount,
+        pdfCount
+      };
+    });
+    res.json(coursesWithCounts);
+  } catch (err) {
+    console.error('Error fetching courses:', err);
+    res.status(500).json({ error: 'Failed to retrieve courses' });
+  }
 });
 
 // Get single course with details and metadata (Public)
-app.get('/api/courses/:id', (req, res) => {
-  const db = loadDb();
-  const course = db.courses.find(c => c.id === req.params.id);
-  if (!course) {
-    return res.status(404).json({ error: 'Course not found' });
+app.get('/api/courses/:id', async (req, res) => {
+  try {
+    const course = await getCourseById(req.params.id);
+    if (!course) {
+      return res.status(404).json({ error: 'Course not found' });
+    }
+    const videos = await getVideos(course.id);
+    const pdfs = await getPdfs(course.id);
+    res.json({ course, videos, pdfs });
+  } catch (err) {
+    console.error('Error fetching course details:', err);
+    res.status(500).json({ error: 'Failed to retrieve course details' });
   }
-  const videos = db.videos.filter(v => v.courseId === course.id);
-  const pdfs = db.pdfs.filter(p => p.courseId === course.id);
-  res.json({ course, videos, pdfs });
 });
 
 // Create course (Admin only)
-app.post('/api/courses', authenticateAdmin, upload.single('thumbnail'), (req, res) => {
-  const { name, description } = req.body;
-  if (!name || !description) {
-    return res.status(400).json({ error: 'Name and description are required' });
+app.post('/api/courses', authenticateAdmin, upload.single('thumbnail'), async (req, res) => {
+  try {
+    const { name, description } = req.body;
+    if (!name || !description) {
+      return res.status(400).json({ error: 'Name and description are required' });
+    }
+
+    let thumbnailUrl = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=60'; // fallback Unsplash placeholder
+    if (req.file) {
+      thumbnailUrl = `/uploads/${req.file.filename}`;
+    }
+
+    const newCourse: Course = {
+      id: 'course-' + Date.now(),
+      name,
+      description,
+      thumbnailUrl,
+      createdAt: new Date().toISOString()
+    };
+
+    await createCourse(newCourse);
+    res.status(201).json(newCourse);
+  } catch (err) {
+    console.error('Error creating course:', err);
+    res.status(500).json({ error: 'Failed to create course' });
   }
-
-  let thumbnailUrl = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=60'; // fallback Unsplash placeholder
-  if (req.file) {
-    thumbnailUrl = `/uploads/${req.file.filename}`;
-  }
-
-  const db = loadDb();
-  const newCourse: Course = {
-    id: 'course-' + Date.now(),
-    name,
-    description,
-    thumbnailUrl,
-    createdAt: new Date().toISOString()
-  };
-
-  db.courses.push(newCourse);
-  saveDb(db);
-  res.status(201).json(newCourse);
 });
 
 // Update course (Admin only)
-app.put('/api/courses/:id', authenticateAdmin, upload.single('thumbnail'), (req, res) => {
-  const { name, description } = req.body;
-  const db = loadDb();
-  const index = db.courses.findIndex(c => c.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ error: 'Course not found' });
-  }
+app.put('/api/courses/:id', authenticateAdmin, upload.single('thumbnail'), async (req, res) => {
+  try {
+    const { name, description } = req.body;
+    const course = await getCourseById(req.params.id);
+    if (!course) {
+      return res.status(404).json({ error: 'Course not found' });
+    }
 
-  const updatedCourse = { ...db.courses[index] };
-  if (name) updatedCourse.name = name;
-  if (description) updatedCourse.description = description;
-  if (req.file) {
-    // delete previous file if it was a local file
-    deleteFileFromDisk(updatedCourse.thumbnailUrl);
-    updatedCourse.thumbnailUrl = `/uploads/${req.file.filename}`;
-  }
+    const updates: Partial<Course> = {};
+    if (name) updates.name = name;
+    if (description) updates.description = description;
+    if (req.file) {
+      deleteFileFromDisk(course.thumbnailUrl);
+      updates.thumbnailUrl = `/uploads/${req.file.filename}`;
+    }
 
-  db.courses[index] = updatedCourse;
-  saveDb(db);
-  res.json(updatedCourse);
+    const updated = await updateCourse(req.params.id, updates);
+    res.json(updated);
+  } catch (err) {
+    console.error('Error updating course:', err);
+    res.status(500).json({ error: 'Failed to update course' });
+  }
 });
 
 // Delete course (Admin only)
-app.delete('/api/courses/:id', authenticateAdmin, (req, res) => {
-  const db = loadDb();
-  const courseIndex = db.courses.findIndex(c => c.id === req.params.id);
-  if (courseIndex === -1) {
-    return res.status(404).json({ error: 'Course not found' });
+app.delete('/api/courses/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const course = await getCourseById(req.params.id);
+    if (!course) {
+      return res.status(404).json({ error: 'Course not found' });
+    }
+
+    deleteFileFromDisk(course.thumbnailUrl);
+
+    const result = await deleteCourse(req.params.id);
+    if (!result.success) {
+      return res.status(404).json({ error: 'Course not found' });
+    }
+
+    result.videosDeleted.forEach(v => {
+      deleteFileFromDisk(v.thumbnailUrl);
+      deleteFileFromDisk(v.videoUrl);
+    });
+
+    result.pdfsDeleted.forEach(p => {
+      deleteFileFromDisk(p.pdfUrl);
+    });
+
+    res.json({ success: true, message: 'Course and all related lessons and materials deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting course:', err);
+    res.status(500).json({ error: 'Failed to delete course' });
   }
-
-  const course = db.courses[courseIndex];
-  // Clean up course thumbnail
-  deleteFileFromDisk(course.thumbnailUrl);
-
-  // Clean up course videos
-  const courseVideos = db.videos.filter(v => v.courseId === course.id);
-  courseVideos.forEach(v => {
-    deleteFileFromDisk(v.thumbnailUrl);
-    deleteFileFromDisk(v.videoUrl);
-  });
-
-  // Clean up course PDFs
-  const coursePdfs = db.pdfs.filter(p => p.courseId === course.id);
-  coursePdfs.forEach(p => {
-    deleteFileFromDisk(p.pdfUrl);
-  });
-
-  // Filter out course items
-  db.courses.splice(courseIndex, 1);
-  db.videos = db.videos.filter(v => v.courseId !== course.id);
-  db.pdfs = db.pdfs.filter(p => p.courseId !== course.id);
-
-  saveDb(db);
-  res.json({ success: true, message: 'Course and all related lessons and materials deleted successfully' });
 });
 
 
 // --- VIDEOS CRUD ---
 
 // Get videos for all courses or single course (Public)
-app.get('/api/videos', (req, res) => {
-  const db = loadDb();
-  const { courseId } = req.query;
-  if (courseId) {
-    return res.json(db.videos.filter(v => v.courseId === courseId));
+app.get('/api/videos', async (req, res) => {
+  try {
+    const { courseId } = req.query;
+    const videos = await getVideos(courseId ? String(courseId) : undefined);
+    res.json(videos);
+  } catch (err) {
+    console.error('Error fetching videos:', err);
+    res.status(500).json({ error: 'Failed to retrieve videos' });
   }
-  res.json(db.videos);
 });
 
 // Upload Video (Admin only)
 app.post('/api/videos', authenticateAdmin, upload.fields([
   { name: 'thumbnail', maxCount: 1 },
   { name: 'video', maxCount: 1 }
-]), (req, res) => {
-  const { title, courseId } = req.body;
-  if (!title || !courseId) {
-    return res.status(400).json({ error: 'Title and courseId are required' });
+]), async (req, res) => {
+  try {
+    const { title, courseId } = req.body;
+    if (!title || !courseId) {
+      return res.status(400).json({ error: 'Title and courseId are required' });
+    }
+
+    const course = await getCourseById(courseId);
+    if (!course) {
+      return res.status(400).json({ error: 'Selected course does not exist' });
+    }
+
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+    
+    let thumbnailUrl = 'https://images.unsplash.com/photo-1618401471353-b98aedd07871?w=800&auto=format&fit=crop&q=60';
+    if (files && files['thumbnail'] && files['thumbnail'][0]) {
+      thumbnailUrl = `/uploads/${files['thumbnail'][0].filename}`;
+    }
+
+    let videoUrl = '';
+    if (files && files['video'] && files['video'][0]) {
+      videoUrl = `/uploads/${files['video'][0].filename}`;
+    } else {
+      return res.status(400).json({ error: 'Video file is required' });
+    }
+
+    const newVideo: Video = {
+      id: 'video-' + Date.now(),
+      courseId,
+      title,
+      thumbnailUrl,
+      videoUrl,
+      createdAt: new Date().toISOString()
+    };
+
+    await createVideo(newVideo);
+    res.status(201).json(newVideo);
+  } catch (err) {
+    console.error('Error uploading video:', err);
+    res.status(500).json({ error: 'Failed to upload video' });
   }
-
-  const db = loadDb();
-  const courseExists = db.courses.some(c => c.id === courseId);
-  if (!courseExists) {
-    return res.status(400).json({ error: 'Selected course does not exist' });
-  }
-
-  const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-  
-  let thumbnailUrl = 'https://images.unsplash.com/photo-1618401471353-b98aedd07871?w=800&auto=format&fit=crop&q=60'; // default video placeholder
-  if (files && files['thumbnail'] && files['thumbnail'][0]) {
-    thumbnailUrl = `/uploads/${files['thumbnail'][0].filename}`;
-  }
-
-  let videoUrl = '';
-  if (files && files['video'] && files['video'][0]) {
-    videoUrl = `/uploads/${files['video'][0].filename}`;
-  } else {
-    return res.status(400).json({ error: 'Video file is required' });
-  }
-
-  const newVideo: Video = {
-    id: 'video-' + Date.now(),
-    courseId,
-    title,
-    thumbnailUrl,
-    videoUrl,
-    createdAt: new Date().toISOString()
-  };
-
-  db.videos.push(newVideo);
-  saveDb(db);
-  res.status(201).json(newVideo);
 });
 
 // Edit Video (Admin only)
 app.put('/api/videos/:id', authenticateAdmin, upload.fields([
   { name: 'thumbnail', maxCount: 1 },
   { name: 'video', maxCount: 1 }
-]), (req, res) => {
-  const { title, courseId } = req.body;
-  const db = loadDb();
-  const index = db.videos.findIndex(v => v.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ error: 'Video not found' });
-  }
-
-  const updatedVideo = { ...db.videos[index] };
-  if (title) updatedVideo.title = title;
-  if (courseId) {
-    const courseExists = db.courses.some(c => c.id === courseId);
-    if (!courseExists) {
-      return res.status(400).json({ error: 'Selected course does not exist' });
+]), async (req, res) => {
+  try {
+    const { title, courseId } = req.body;
+    const video = await getVideoById(req.params.id);
+    if (!video) {
+      return res.status(404).json({ error: 'Video not found' });
     }
-    updatedVideo.courseId = courseId;
-  }
 
-  const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-  if (files) {
-    if (files['thumbnail'] && files['thumbnail'][0]) {
-      deleteFileFromDisk(updatedVideo.thumbnailUrl);
-      updatedVideo.thumbnailUrl = `/uploads/${files['thumbnail'][0].filename}`;
+    const updates: Partial<Video> = {};
+    if (title) updates.title = title;
+    if (courseId) {
+      const course = await getCourseById(courseId);
+      if (!course) {
+        return res.status(400).json({ error: 'Selected course does not exist' });
+      }
+      updates.courseId = courseId;
     }
-    if (files['video'] && files['video'][0]) {
-      deleteFileFromDisk(updatedVideo.videoUrl);
-      updatedVideo.videoUrl = `/uploads/${files['video'][0].filename}`;
-    }
-  }
 
-  db.videos[index] = updatedVideo;
-  saveDb(db);
-  res.json(updatedVideo);
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+    if (files) {
+      if (files['thumbnail'] && files['thumbnail'][0]) {
+        deleteFileFromDisk(video.thumbnailUrl);
+        updates.thumbnailUrl = `/uploads/${files['thumbnail'][0].filename}`;
+      }
+      if (files['video'] && files['video'][0]) {
+        deleteFileFromDisk(video.videoUrl);
+        updates.videoUrl = `/uploads/${files['video'][0].filename}`;
+      }
+    }
+
+    const updated = await updateVideo(req.params.id, updates);
+    res.json(updated);
+  } catch (err) {
+    console.error('Error updating video:', err);
+    res.status(500).json({ error: 'Failed to update video' });
+  }
 });
 
 // Delete Video (Admin only)
-app.delete('/api/videos/:id', authenticateAdmin, (req, res) => {
-  const db = loadDb();
-  const index = db.videos.findIndex(v => v.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ error: 'Video not found' });
+app.delete('/api/videos/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const video = await getVideoById(req.params.id);
+    if (!video) {
+      return res.status(404).json({ error: 'Video not found' });
+    }
+
+    deleteFileFromDisk(video.thumbnailUrl);
+    deleteFileFromDisk(video.videoUrl);
+
+    await deleteVideo(req.params.id);
+    res.json({ success: true, message: 'Video deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting video:', err);
+    res.status(500).json({ error: 'Failed to delete video' });
   }
-
-  const video = db.videos[index];
-  deleteFileFromDisk(video.thumbnailUrl);
-  deleteFileFromDisk(video.videoUrl);
-
-  db.videos.splice(index, 1);
-  saveDb(db);
-  res.json({ success: true, message: 'Video deleted successfully' });
 });
 
 
 // --- PDFS CRUD ---
 
 // Get PDFs for all courses or single course (Public)
-app.get('/api/pdfs', (req, res) => {
-  const db = loadDb();
-  const { courseId } = req.query;
-  if (courseId) {
-    return res.json(db.pdfs.filter(p => p.courseId === courseId));
+app.get('/api/pdfs', async (req, res) => {
+  try {
+    const { courseId } = req.query;
+    const pdfs = await getPdfs(courseId ? String(courseId) : undefined);
+    res.json(pdfs);
+  } catch (err) {
+    console.error('Error fetching PDFs:', err);
+    res.status(500).json({ error: 'Failed to retrieve PDFs' });
   }
-  res.json(db.pdfs);
 });
 
 // Upload PDF (Admin only)
-app.post('/api/pdfs', authenticateAdmin, upload.single('pdf'), (req, res) => {
-  const { title, courseId } = req.body;
-  if (!title || !courseId) {
-    return res.status(400).json({ error: 'PDF name/title and courseSelection are required' });
+app.post('/api/pdfs', authenticateAdmin, upload.single('pdf'), async (req, res) => {
+  try {
+    const { title, courseId } = req.body;
+    if (!title || !courseId) {
+      return res.status(400).json({ error: 'PDF name/title and courseSelection are required' });
+    }
+
+    const course = await getCourseById(courseId);
+    if (!course) {
+      return res.status(400).json({ error: 'Selected course does not exist' });
+    }
+
+    let pdfUrl = '';
+    if (req.file) {
+      pdfUrl = `/uploads/${req.file.filename}`;
+    } else {
+      return res.status(400).json({ error: 'PDF file is required' });
+    }
+
+    const newPdf: Pdf = {
+      id: 'pdf-' + Date.now(),
+      courseId,
+      title,
+      pdfUrl,
+      createdAt: new Date().toISOString()
+    };
+
+    await createPdf(newPdf);
+    res.status(201).json(newPdf);
+  } catch (err) {
+    console.error('Error uploading PDF:', err);
+    res.status(500).json({ error: 'Failed to upload PDF' });
   }
-
-  const db = loadDb();
-  const courseExists = db.courses.some(c => c.id === courseId);
-  if (!courseExists) {
-    return res.status(400).json({ error: 'Selected course does not exist' });
-  }
-
-  let pdfUrl = '';
-  if (req.file) {
-    pdfUrl = `/uploads/${req.file.filename}`;
-  } else {
-    return res.status(400).json({ error: 'PDF file is required' });
-  }
-
-  const newPdf: Pdf = {
-    id: 'pdf-' + Date.now(),
-    courseId,
-    title,
-    pdfUrl,
-    createdAt: new Date().toISOString()
-  };
-
-  db.pdfs.push(newPdf);
-  saveDb(db);
-  res.status(201).json(newPdf);
 });
 
 // Edit PDF metadata or file (Admin only)
-app.put('/api/pdfs/:id', authenticateAdmin, upload.single('pdf'), (req, res) => {
-  const { title, courseId } = req.body;
-  const db = loadDb();
-  const index = db.pdfs.findIndex(p => p.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ error: 'PDF not found' });
-  }
-
-  const updatedPdf = { ...db.pdfs[index] };
-  if (title) updatedPdf.title = title;
-  if (courseId) {
-    const courseExists = db.courses.some(c => c.id === courseId);
-    if (!courseExists) {
-      return res.status(400).json({ error: 'Selected course does not exist' });
+app.put('/api/pdfs/:id', authenticateAdmin, upload.single('pdf'), async (req, res) => {
+  try {
+    const { title, courseId } = req.body;
+    const pdf = await getPdfById(req.params.id);
+    if (!pdf) {
+      return res.status(404).json({ error: 'PDF not found' });
     }
-    updatedPdf.courseId = courseId;
-  }
 
-  if (req.file) {
-    deleteFileFromDisk(updatedPdf.pdfUrl);
-    updatedPdf.pdfUrl = `/uploads/${req.file.filename}`;
-  }
+    const updates: Partial<Pdf> = {};
+    if (title) updates.title = title;
+    if (courseId) {
+      const course = await getCourseById(courseId);
+      if (!course) {
+        return res.status(400).json({ error: 'Selected course does not exist' });
+      }
+      updates.courseId = courseId;
+    }
 
-  db.pdfs[index] = updatedPdf;
-  saveDb(db);
-  res.json(updatedPdf);
+    if (req.file) {
+      deleteFileFromDisk(pdf.pdfUrl);
+      updates.pdfUrl = `/uploads/${req.file.filename}`;
+    }
+
+    const updated = await updatePdf(req.params.id, updates);
+    res.json(updated);
+  } catch (err) {
+    console.error('Error updating PDF:', err);
+    res.status(500).json({ error: 'Failed to update PDF' });
+  }
 });
 
 // Delete PDF (Admin only)
-app.delete('/api/pdfs/:id', authenticateAdmin, (req, res) => {
-  const db = loadDb();
-  const index = db.pdfs.findIndex(p => p.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ error: 'PDF not found' });
+app.delete('/api/pdfs/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const pdf = await getPdfById(req.params.id);
+    if (!pdf) {
+      return res.status(404).json({ error: 'PDF not found' });
+    }
+
+    deleteFileFromDisk(pdf.pdfUrl);
+
+    await deletePdf(req.params.id);
+    res.json({ success: true, message: 'PDF deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting PDF:', err);
+    res.status(500).json({ error: 'Failed to delete PDF' });
   }
-
-  const pdf = db.pdfs[index];
-  deleteFileFromDisk(pdf.pdfUrl);
-
-  db.pdfs.splice(index, 1);
-  saveDb(db);
-  res.json({ success: true, message: 'PDF deleted successfully' });
 });
 
 
 // Start backend server setup and load initial DB config
-loadDb();
 
 // Vite Middleware Integration
 async function startServer() {
